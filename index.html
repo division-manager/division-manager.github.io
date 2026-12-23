@@ -1917,12 +1917,13 @@ const UEFA_L=['ENG','ESP','ITA','GER','FRA','POR','TUR','BEL','SCO','AUT','SUI',
 const QUO={ucl:{ENG:4,ESP:4,ITA:4,GER:4,FRA:3,POR:2,BEL:2,TUR:2,SCO:1,AUT:1,SUI:1,DEN:1,NOR:1,SWE:1,POL:1},uel:{},uecl:{}};
 UEFA_L.forEach(k=>{QUO.uel[k]=2;QUO.uecl[k]=2});
 /* pyramides : montées / descentes */
-const PYR=[{u:'ENG',d:['EN2'],n:3}];
-function pyrUp(k){return PYR.find(x=>x.u===k)}function pyrDn(k){return PYR.find(x=>x.d.includes(k))}
+const PYR=[{u:'ENG',d:['EN2'],n:3},{u:'ESP',d:['ES2'],n:3},{u:'ITA',d:['IT2'],n:3},{u:'GER',d:['DE2'],n:2},{u:'FRA',d:['FR2'],n:2}];
+function pyrOk(P){return P&&[P.u,...P.d].every(k=>{const i=S.lgs.findIndex(x=>x.k===k);return i>=0&&!S.lgs[i].co})?P:undefined}
+function pyrUp(k){return pyrOk(PYR.find(x=>x.u===k))}function pyrDn(k){return pyrOk(PYR.find(x=>x.d.includes(k)))}
 function pyrUpN(L){return L.d.length>1?1:L.n}
 function lgByK(k){return S.lgs.findIndex(x=>x.k===k)}
 function promoRel(){let rel=null;const moves=[];
- PYR.forEach(L=>{const u=lgByK(L.u),ds=L.d.map(lgByK);if(u<0||ds.some(x=>x<0))return;moves.push({L,u,ds,down:ltable(u).slice(-L.n).map(r=>r.c),up:ds.map(d=>ltable(d).slice(0,pyrUpN(L)).map(r=>r.c))})});
+ PYR.forEach(L=>{const u=lgByK(L.u),ds=L.d.map(lgByK);if(!pyrOk(L)||u<0||ds.some(x=>x<0))return;moves.push({L,u,ds,down:ltable(u).slice(-L.n).map(r=>r.c),up:ds.map(d=>ltable(d).slice(0,pyrUpN(L)).map(r=>r.c))})});
  moves.forEach(({L,u,ds,down,up})=>{const U=S.lgs[u],allUp=up.flat();
   down.forEach((c,i)=>{const d=ds.length>1?ds[i%ds.length]:ds[0];S.clubs[c].lg=d;S.lgs[d].teams=S.lgs[d].teams.filter(x=>!allUp.includes(x)).concat(c)});
   if(ds.length===1)S.lgs[ds[0]].teams=S.lgs[ds[0]].teams.filter(x=>!allUp.includes(x));else ds.forEach((d,j)=>{S.lgs[d].teams=S.lgs[d].teams.filter(x=>!up[j].includes(x))});
@@ -1964,7 +1965,7 @@ function newGameC(li,cj,custom,slot){
  aiMercato(4);
  tab='home';cview=null;save()}
 
-function lgOrder(){const o=CJ.map((l,i)=>i).filter(i=>!CJ[i].co),pos=k=>{const L={EN2:'ENG',EN3:'ENG',EN4:'ENG',FR2:'FRA',FR3:'FRA',N1A:'FRA',N1B:'FRA',N1C:'FRA'}[k]||k,b=CJ.findIndex(x=>x.k===L);return b*10+(['EN2','FR2'].includes(k)?1:['EN3','FR3'].includes(k)?2:['EN4','N1A'].includes(k)?3:k==='N1B'?4:k==='N1C'?5:0)};return o.sort((a,b)=>pos(CJ[a].k)-pos(CJ[b].k))}
+function lgOrder(){const o=CJ.map((l,i)=>i).filter(i=>!CJ[i].co),pos=k=>{const L={EN2:'ENG',ES2:'ESP',IT2:'ITA',DE2:'GER',EN3:'ENG',EN4:'ENG',FR2:'FRA',FR3:'FRA',N1A:'FRA',N1B:'FRA',N1C:'FRA'}[k]||k,b=CJ.findIndex(x=>x.k===L);return b*10+(['EN2','FR2','ES2','IT2','DE2'].includes(k)?1:['EN3','FR3'].includes(k)?2:['EN4','N1A'].includes(k)?3:k==='N1B'?4:k==='N1C'?5:0)};return o.sort((a,b)=>pos(CJ[a].k)-pos(CJ[b].k))}
 function rankByTier(lg){return [...lg.teams].sort((a,b)=>S.clubs[b].tier-S.clubs[a].tier)}
 function euroQual(order){const used=new Set(),q={ucl:[],uel:[],uecl:[]};
  for(const k of['ucl','uel','uecl']){for(const c of UEFA_L){(order[c]||[]).filter(x=>!used.has(x)).slice(0,QUO[k][c]).forEach(x=>{used.add(x);q[k].push(x)})}
@@ -3908,6 +3909,9 @@ const CINFO={
  FR2:['LFP','1933','Deuxième division professionnelle française, antichambre de la Ligue 1.','—',[]],
  FR3:['FFF','2026','Troisième division française (anciennement National), devenue Ligue 3 en 2026. 18 clubs, 34 journées.','—',[]],
  N1A:['FFF','1993','Quatrième division française (anciennement National 2), en trois groupes régionaux.','—',[]],N1B:['FFF','1993','Quatrième division française (anciennement National 2), en trois groupes régionaux.','—',[]],N1C:['FFF','1993','Quatrième division française (anciennement National 2), en trois groupes régionaux.','—',[]],
+ ES2:['LFP','1929','Deuxième division espagnole (Segunda División), longue et indécise : les 3 premiers montent en LaLiga.','—',[]],
+ IT2:['Lega B','1929','Deuxième division italienne, terre de clubs historiques : les 3 premiers montent en Serie A.','—',[]],
+ DE2:['DFL','1974','Deuxième division allemande, avec des stades pleins et de grands noms : les 2 premiers montent en Bundesliga.','—',[]],
  EN2:['EFL','2004','Deuxième division anglaise, réputée pour son intensité : 24 clubs, 46 journées, et une montée qui rapporte des fortunes.','—',[]],
  ESP:['LFP','1929','Championnat d’Espagne, fondé en 1929. 20 clubs, 38 journées. Domicile des plus grands clásicos de l’histoire.','Real Madrid (36 titres)',[[2025,'FC Barcelone'],[2024,'Real Madrid'],[2023,'FC Barcelone'],[2022,'Real Madrid']]],
  ITA:['Lega Serie A','1898','Le championnat italien, berceau du catenaccio et des grands tacticiens. 20 clubs, 38 journées.','Juventus (36 titres)',[[2025,'Naples'],[2024,'Inter'],[2023,'Naples'],[2022,'AC Milan']]],
